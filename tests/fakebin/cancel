@@ -1,0 +1,5 @@
+#!/bin/sh
+S=${PB_FAKE_STATE:-/tmp/pbfake}
+echo "$@" >> $S/cancel_calls
+case "$1" in *-999) echo "cancel: cancel-job failed: Forbidden" >&2; exit 1;; esac
+rm -f $S/jobs; exit 0

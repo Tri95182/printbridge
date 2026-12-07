@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "network beh"
+echo "direct usb://Canon/L100?serial=ABC123"

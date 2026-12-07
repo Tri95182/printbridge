@@ -1,0 +1,11 @@
+#!/bin/sh
+S=${PB_FAKE_STATE:-/tmp/pbfake}
+if [ "$1" = "-p" ]; then
+  if [ -f $S/queue ]; then
+    if [ -f $S/jobs ]; then echo "printer $2 now printing $2-1.  enabled since Fri 04 Dec 2026"; else echo "printer $2 is idle.  enabled since Fri 04 Dec 2026"; fi
+    echo "	Waiting for printer to become available."
+    exit 0
+  fi
+  echo "lpstat: Invalid destination name in list \"$2\"." >&2; exit 1
+fi
+if [ "$1" = "-a" ]; then echo "$2 accepting requests since Fri"; exit 0; fi

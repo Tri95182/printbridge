@@ -1,0 +1,7 @@
+#!/bin/sh
+S=${PB_FAKE_STATE:-/tmp/pbfake}
+while [ $# -gt 0 ]; do case "$1" in -S|-k) shift;; -p) shift 2;; *) break;; esac; done
+read pw
+if [ "$pw" != "secret" ]; then echo "Sorry, try again." >&2; echo "sudo: 1 incorrect password attempt" >&2; exit 1; fi
+echo "$@" >> $S/sudo_calls
+exec "$@"

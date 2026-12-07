@@ -1,0 +1,8 @@
+#!/bin/sh
+S=${PB_FAKE_STATE:-/tmp/pbfake}
+echo "$@" >> $S/lp_calls
+eval last=\${$#}
+cp "$last" $S/last_printed 2>/dev/null
+n=$(( $(cat $S/jobn 2>/dev/null || echo 41) + 1 )); echo $n > $S/jobn
+echo "active  pi      $n     some file.pdf                   1024 bytes" >> $S/jobs
+echo "request id is Canon_L100-$n (1 file(s))"

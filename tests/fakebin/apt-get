@@ -1,0 +1,4 @@
+#!/bin/sh
+S=${PB_FAKE_STATE:-/tmp/pbfake}
+echo "$@" >> $S/apt_calls
+mkdir -p $S/ppd; touch $S/ppd/CNRCUPSL170ZK.ppd; exit 0
