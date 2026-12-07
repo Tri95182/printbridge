@@ -18,8 +18,8 @@
     ],
     "icon": "assets/images/printbridge.png",
     "license": "MIT",
-    "source_repo": "TODO: https://github.com/<you>/printbridge",
-    "author": { "github": "TODO-your-github-login", "display_name": "TODO: Your Name" },
+    "source_repo": "https://github.com/Tri95182/printbridge",
+    "author": { "github": "Tri95182", "display_name": "TODO: Your Name" },
     "share_code": "TODO",
     "permissions": {
       "camera": false,
