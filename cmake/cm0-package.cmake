@@ -110,6 +110,19 @@ configure_file(
     "${APP_GENERATED_DIR}/conffiles"
     @ONLY
 )
-set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${APP_GENERATED_DIR}/conffiles")
+# Close a running copy of the app before upgrade/removal.
+foreach(SCRIPT_NAME IN ITEMS preinst prerm)
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/templates/stop-app.sh.in"
+        "${APP_GENERATED_DIR}/${SCRIPT_NAME}"
+        @ONLY
+        FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
+    )
+endforeach()
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+    "${APP_GENERATED_DIR}/conffiles"
+    "${APP_GENERATED_DIR}/preinst"
+    "${APP_GENERATED_DIR}/prerm"
+)
 
 include(CPack)

@@ -138,6 +138,14 @@ static void test_controller_and_web(const std::string& state) {
     const std::string jar = state + "/cookies";
     const std::string curl = "curl -s -o /dev/stderr -w '%{http_code}' ";
 
+    // A TLS ClientHello (browser trying https:// first) is dropped at once, not after 30 s.
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        sh("python3 -c \"import socket;s=socket.create_connection(('127.0.0.1',18631));"
+           "s.sendall(bytes([22,3,1,0,5])+b'hello');s.settimeout(10);s.recv(100)\" >/dev/null 2>&1");
+        const auto secs = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - t0).count();
+        CHECK(secs < 5);
+    }
     // Page loads without auth; API does not.
     CHECK(sh(curl + base + "/ 2>/dev/null") == "200");
     CHECK(sh(curl + base + "/api/status 2>/dev/null") == "401");

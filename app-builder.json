@@ -1,7 +1,7 @@
 {
   "app_name": "PrintBridge",
   "package_name": "printbridge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn a USB printer into a Wi-Fi printer and print from the CardputerZero",
 
   "store": {

@@ -82,6 +82,20 @@ cmake --workflow --preset cp0-cross-package   # -> dist/PrintBridge_0.1.0_rev1_a
 REMOTE_USER=pi REMOTE_HOST=<ip> ./deploy.sh  # copy to a device
 ```
 
+### Building and updating on the device
+
+No cross toolchain needed. On the Cardputer (needs `cmake ninja-build libpng-dev libjpeg62-turbo-dev libfreetype-dev libfmt-dev zlib1g-dev`; the first build takes about 40 minutes, so add swap if RAM is tight):
+
+```sh
+cd ~/printbridge && git pull
+cmake --preset cp0-native -DCM0_SDK_ROOT=/        # first time only
+cmake --build --preset cp0-native-rel -j2
+cd build/cp0-native && cpack -C Release -G DEB -B ~/printbridge/dist
+sudo apt install -y ~/printbridge/dist/PrintBridge_*_arm64.deb
+```
+
+Installing or removing the package closes a running PrintBridge first (`preinst`/`prerm`). Printer sharing through CUPS keeps working. Reopen the app from the launcher afterwards.
+
 Desktop simulator presets (`linux-x86-64`, `darwin-*`) still work. The services run there too, using your desktop's CUPS if it's installed. Windows isn't supported, because the services use POSIX `fork`/`exec`.
 
 ### Layout

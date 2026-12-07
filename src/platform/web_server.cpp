@@ -400,6 +400,12 @@ void WebServer::handle_client(int fd, const std::string& client_ip) {
             return;
         }
         buffer.append(chunk, static_cast<size_t>(n));
+        // A TLS ClientHello starts with 0x16. Browsers that try HTTPS first (Chrome's
+        // HTTPS-Upgrades) would otherwise wait for the socket timeout before falling
+        // back to http://. Close at once so they fall back immediately.
+        if (static_cast<unsigned char>(buffer[0]) == 0x16) {
+            return;
+        }
         header_end = buffer.find("\r\n\r\n");
         if (header_end == std::string::npos && buffer.size() > kMaxHeaderBytes) {
             send_error(fd, 400, "Header too large");
