@@ -80,7 +80,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px}
   <ul class="steps" id="steps"></ul>
   <div id="driverBox" class="hide">
     <label>Canon UFR II / UFRII LT driver for Linux (from canon.com, the <code>linux-UFRII-drv-*.tar.gz</code> file)</label>
-    <div class="drop" id="drvDrop"><input type="file" id="drvFile"><span id="drvName">Tap to choose the driver file</span></div>
+    <div class="drop" id="drvDrop"><input type="file" id="drvFile" accept="application/octet-stream,application/gzip,application/x-gzip,application/x-compressed-tar,application/x-tar,application/vnd.debian.binary-package,.gz,.tgz,.deb"><span id="drvName">Tap to choose the driver file</span></div>
     <div class="bar" id="drvBar"><i></i></div>
     <button id="drvBtn" disabled>Upload driver</button>
   </div>
