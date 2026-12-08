@@ -80,6 +80,18 @@ static void test_parsers() {
                        "direct usb://Canon/L100?serial=2\n",
                        {"L100", "L170"}) == "usb://Canon/L100?serial=2");
     CHECK(pick_usb_uri("direct usb://Canon/Other?serial=1\n", {"L100"}) == "usb://Canon/Other?serial=1");
+    // Real CardputerZero + FAXPHONE L100 output: fax side listed first must be skipped.
+    const std::string l100 =
+        "direct cnusbufr2:/dev/usb/lp0\n"
+        "direct cnusbufr2:/dev/usb/lp1\n"
+        "direct usb://Canon/L100/L150/L170%20FAX?serial=01692001F203\n"
+        "direct usb://Canon/L100/L150/L170?serial=01692001F203&interface=1\n";
+    CHECK(pick_usb_uri(l100, {"L100", "L170", "L150"}) ==
+          "usb://Canon/L100/L150/L170?serial=01692001F203&interface=1");
+    CHECK(pick_usb_uri("direct usb://Canon/L100%20FAX?serial=1\n", {"L100"}).empty());
+    // "FAXPHONE" in a model name is not the fax interface.
+    CHECK(pick_usb_uri("direct usb://Canon/FAXPHONE%20L100?serial=1\n", {"L100"}) ==
+          "usb://Canon/FAXPHONE%20L100?serial=1");
     CHECK(pick_usb_uri("direct usb://HP/X\n", {"L100"}).empty());
 
     CHECK(valid_page_ranges(""));

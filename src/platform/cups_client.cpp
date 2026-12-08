@@ -211,7 +211,45 @@ bool parse_lpoptions_shared(const std::string& output) {
            output.find("printer-is-shared=1") != std::string::npos;
 }
 
-// lpinfo -v lines look like: "direct usb://Canon/L100?serial=0000XXXX"
+namespace {
+
+// Model part of a usb:// URI, URL-decoded: "usb://Canon/L100%20FAX?serial=1" -> "L100 FAX".
+std::string usb_uri_model(const std::string& uri) {
+    const std::string prefix = "usb://";
+    auto start = uri.find('/', prefix.size());
+    if (start == std::string::npos) {
+        return {};
+    }
+    ++start;
+    const auto end = uri.find('?', start);
+    const auto raw = uri.substr(start, end == std::string::npos ? std::string::npos : end - start);
+    std::string model;
+    for (size_t i = 0; i < raw.size(); ++i) {
+        if (raw[i] == '%' && i + 2 < raw.size() && std::isxdigit(static_cast<unsigned char>(raw[i + 1])) &&
+            std::isxdigit(static_cast<unsigned char>(raw[i + 2]))) {
+            model.push_back(static_cast<char>(std::stoi(raw.substr(i + 1, 2), nullptr, 16)));
+            i += 2;
+        }
+        else {
+            model.push_back(raw[i]);
+        }
+    }
+    return model;
+}
+
+// Canon fax/printer combos expose a separate fax interface whose model ends in "FAX"
+// (e.g. "L100/L150/L170 FAX"). Printing to it does nothing, so never pick it.
+bool is_fax_interface(const std::string& uri) {
+    const auto model = lower(trim(usb_uri_model(uri)));
+    return model == "fax" || (model.size() > 4 && model.compare(model.size() - 4, 4, " fax") == 0);
+}
+
+} // namespace
+
+// lpinfo -v lines look like:
+//   direct usb://Canon/L100/L150/L170%20FAX?serial=01692001F203      (fax side: skip)
+//   direct usb://Canon/L100/L150/L170?serial=01692001F203&interface=1 (printer side)
+//   direct cnusbufr2:/dev/usb/lp0                                     (Canon backend: ignored)
 std::string pick_usb_uri(const std::string& lpinfo_output,
                          const std::vector<std::string>& model_keywords) {
     std::string fallback;
@@ -221,11 +259,11 @@ std::string pick_usb_uri(const std::string& lpinfo_output,
             continue;
         }
         const auto& uri = tokens[1];
-        if (uri.rfind("usb://", 0) != 0 || !contains_ci(uri, "canon")) {
+        if (uri.rfind("usb://", 0) != 0 || !contains_ci(uri, "canon") || is_fax_interface(uri)) {
             continue;
         }
         for (const auto& keyword : model_keywords) {
-            if (contains_ci(uri, keyword)) {
+            if (contains_ci(usb_uri_model(uri), keyword)) {
                 return uri;
             }
         }
