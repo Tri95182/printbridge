@@ -44,6 +44,7 @@ void NoteScreen::build_content(lv_obj_t* content) {
     lv_obj_align(count_, LV_ALIGN_BOTTOM_RIGHT, -8, -1);
 
     reactive::observe_obj(content, view_model().note_subject(), changed_cb, this);
+    reactive::observe_obj(content, view_model().status_subject(), changed_cb, this);
     reactive::observe_obj(content, dm, changed_cb, this);
     render();
 }
@@ -62,7 +63,9 @@ void NoteScreen::render() {
     }
     lv_obj_update_layout(scroller_);
     lv_obj_scroll_to_y(scroller_, LV_COORD_MAX, LV_ANIM_OFF);
-    lv_label_set_text_fmt(count_, "%u chars", static_cast<unsigned>(note.size()));
+    const auto* printer = view_model().snapshot().find(view_model().current_printer());
+    const auto target = printer ? printer->display_name() : std::string("no printer");
+    lv_label_set_text_fmt(count_, "%u chars  ->  %s", static_cast<unsigned>(note.size()), target.c_str());
     lv_obj_set_style_text_color(count_, colors.text_disabled, 0);
 }
 

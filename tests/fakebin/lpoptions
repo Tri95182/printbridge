@@ -1,3 +1,4 @@
 #!/bin/sh
 S=${PB_FAKE_STATE:-/tmp/pbfake}
-[ -f $S/shared ] && echo "copies=1 printer-is-shared=true printer-make-and-model='Canon L170'" || echo "copies=1 printer-is-shared=false"
+if [ "$1" = "-d" ]; then [ -d $S/queues/$2 ] || { echo "lpoptions: Unknown printer or class." >&2; exit 1; }; echo "$2" > $S/default; echo "copies=1"; exit 0; fi
+[ -f $S/queues/$2/shared ] && echo "copies=1 printer-is-shared=true" || echo "copies=1 printer-is-shared=false"

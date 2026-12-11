@@ -1,3 +1,2 @@
 #!/bin/sh
-S=${PB_FAKE_STATE:-/tmp/pbfake}
-touch $S/shared; exit 0
+exit 0

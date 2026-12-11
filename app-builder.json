@@ -1,13 +1,15 @@
 {
   "app_name": "PrintBridge",
   "package_name": "printbridge",
-  "version": "0.1.1",
-  "description": "Turn a USB printer into a Wi-Fi printer and print from the CardputerZero",
-
+  "version": "0.2.0",
+  "description": "Turn USB printers into Wi-Fi printers and print from the CardputerZero",
   "store": {
-    "summary": "Share a USB printer over Wi-Fi and print files or notes from the Cardputer",
-    "description": "PrintBridge turns the CardputerZero into a print server for an old USB printer (built and tested for the Canon FAXPHONE L100 / FAX-L170 with Canon's UFR II LT driver). After a one-time setup, phones and computers on your network can print to it with AirPrint, Mopria or IPP, even when the app is closed. While the app is open it shows printer status, prints files from ~/Print and ~/Documents, prints notes typed on the keyboard, manages the queue, and serves a PIN-protected web page for uploading PDFs and photos from any browser. Setup asks for the device password once to install the Canon driver, create the CUPS queue and enable sharing. The Canon driver is not included; download it from canon.com and upload it on the web page.",
-    "categories": ["Hardware & IoT", "System Tools"],
+    "summary": "Turn USB printers into Wi-Fi printers and print files or notes from the Cardputer",
+    "description": "PrintBridge turns the CardputerZero into a print server for one or more USB printers. Setup detects each printer and picks a driver automatically from Debian's free driver collection (Brother, HP, Epson, Samsung, Gutenprint, OKI, Dymo and thousands of PCL/PostScript models); printers that need a maker-only driver, such as Canon UFR II lasers, can use the maker's Linux ARM64 package, uploaded on the web page. After setup, phones and computers on your network print with AirPrint, Mopria or IPP, even when the app is closed. While the app is open it shows every printer's status, prints files from ~/Print and ~/Documents, prints notes typed on the keyboard, manages the queue, and serves a PIN-protected web page for uploading PDFs and photos from any browser. Setup asks for the device password once to install drivers, create the print queues and enable sharing.",
+    "categories": [
+      "Hardware & IoT",
+      "System Tools"
+    ],
     "screenshots": [
       "screenshot/01-home.png",
       "screenshot/02-files.png",
@@ -19,7 +21,10 @@
     "icon": "assets/images/printbridge.png",
     "license": "MIT",
     "source_repo": "https://github.com/Tri95182/printbridge",
-    "author": { "github": "Tri95182", "display_name": "TODO: Your Name" },
+    "author": {
+      "github": "Tri95182",
+      "display_name": "TODO: Your Name"
+    },
     "share_code": "TODO",
     "permissions": {
       "camera": false,

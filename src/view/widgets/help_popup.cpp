@@ -56,7 +56,7 @@ constexpr HelpRows kQueueRows = {{
 }};
 
 constexpr HelpRows kSetupRows = {{
-    {"ENTER", "Run setup (asks password)"},
+    {"ENTER", "Set up all printers (password)"},
     {"T", "Print test page"},
     {"L", "Show / hide setup log"},
     {"R", "Refresh checks"},
@@ -78,10 +78,10 @@ PageHelp help_for(model::AppPage page) {
         case model::AppPage::Queue:
             return {"QUEUE", &kQueueRows, "HELP / ESC  Close"};
         case model::AppPage::Setup:
-            return {"SETUP", &kSetupRows, "Driver upload: web page > Finish setup"};
+            return {"SETUP", &kSetupRows, "Driver choice / upload: web page"};
         case model::AppPage::Home:
         default:
-            return {"HOME", &kHomeRows, "T test page   D dark mode   R refresh"};
+            return {"HOME", &kHomeRows, "F/X printer   T test   D dark   R refresh"};
     }
 }
 

@@ -65,6 +65,9 @@ private:
     void handle_text(int fd, HttpRequest& request, std::string& leftover);
     void handle_cancel(int fd, HttpRequest& request);
     void handle_driver(int fd, HttpRequest& request, std::string& leftover);
+    void handle_default(int fd, HttpRequest& request);
+    void handle_driver_list(int fd, HttpRequest& request);
+    void handle_driver_choice(int fd, HttpRequest& request);
 
     bool read_body(int fd, HttpRequest& request, std::string& leftover, size_t max, std::string& body);
     bool stream_body_to_file(int fd, HttpRequest& request, std::string& leftover, size_t max,

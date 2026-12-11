@@ -8,7 +8,7 @@
 #include "screen_util.h"
 
 #include <cstdlib>
-#include <filesystem>
+#include <vector>
 
 namespace screen {
 using namespace util;
@@ -97,20 +97,39 @@ void SetupScreen::render() {
         bool warn;
         std::string text;
     };
-    const auto ppd_name = std::filesystem::path(s.ppd).filename().string();
-    const auto upload_name = std::filesystem::path(s.driver_upload).filename().string();
-    const std::array<Line, kSteps> lines = {{
-        {s.cups_installed, false, s.cups_installed ? "CUPS print system installed" : "CUPS missing (reinstall app)"},
-        {s.usb.found, false,
-         s.usb.found ? "Printer on USB: " + (s.usb.product.empty() ? std::string("Canon") : s.usb.product)
-                     : "Printer not on USB (plug in + power on)"},
-        {!s.ppd.empty(), s.ppd.empty() && !upload_name.empty(),
-         !s.ppd.empty() ? "Driver: " + ppd_name
-                        : (upload_name.empty() ? "Canon driver: upload on web page" : "Driver ready to install")},
-        {s.queue_exists, false, s.queue_exists ? "Print queue created" : "Print queue not created"},
-        {s.shared, false, s.shared ? "Shared: AirPrint / IPP on" : "Network sharing off"},
-    }};
+    std::vector<Line> lines;
+    lines.push_back({s.cups_installed, false, s.cups_installed ? "CUPS print system installed" : "CUPS missing (reinstall app)"});
+    if (s.detected.empty()) {
+        lines.push_back({false, false, "No USB printer found (plug in, power on)"});
+    }
+    const size_t max_printers = kSteps - 2;
+    for (size_t i = 0; i < s.detected.size(); ++i) {
+        if (i + 1 == max_printers && s.detected.size() > max_printers) {
+            lines.push_back({false, true, "+" + std::to_string(s.detected.size() - i) + " more printers"});
+            break;
+        }
+        const auto& d = s.detected[i];
+        const auto name = d.usb.display_name();
+        if (d.queue.empty()) {
+            lines.push_back({false, false, name + ": new"});
+        }
+        else if (d.choice_pending) {
+            lines.push_back({false, true, name + ": needs update"});
+        }
+        else {
+            lines.push_back({true, false, name + ": ready"});
+        }
+    }
+    const bool any_queue = !snap.printers.empty();
+    lines.push_back({s.all_shared && any_queue, false,
+                     s.all_shared && any_queue ? "Shared: AirPrint / IPP on" : "Network sharing off"});
     for (size_t i = 0; i < kSteps; ++i) {
+        const bool used = i < lines.size();
+        set_hidden(steps_[i].icon, !used);
+        set_hidden(steps_[i].text, !used);
+        if (!used) {
+            continue;
+        }
         const auto& line = lines[i];
         lv_label_set_text(steps_[i].icon, line.ok ? kIconCheck : (line.warn ? kIconWarning : kIconCircle));
         lv_obj_set_style_text_color(steps_[i].icon,
@@ -129,18 +148,22 @@ void SetupScreen::render() {
     }
 
     std::string hint;
+    const auto pending = s.pending();
     if (snap.setup_running) {
-        hint = "Working... (driver install can take a few minutes)";
+        hint = "Working... (driver installs can take a few minutes)";
+    }
+    else if (s.detected.empty()) {
+        hint = "Plug in a printer, then ENTER" + std::string(has_log ? "   L log" : "");
+    }
+    else if (pending > 0) {
+        hint = "ENTER set up " + std::to_string(pending) + " printer" + (pending == 1 ? "" : "s") +
+               std::string(has_log ? "   L log" : "");
     }
     else if (s.complete()) {
         hint = "Ready.  T test page   ENTER re-run" + std::string(has_log ? "   L log" : "");
     }
-    else if (s.ppd.empty() && upload_name.empty()) {
-        hint = "Open " + (view_model().web_url().empty() ? std::string("the web page") : view_model().web_url()) +
-               " to upload the driver";
-    }
     else {
-        hint = "ENTER run setup" + std::string(has_log ? "   L log / checklist" : "");
+        hint = "ENTER run setup" + std::string(has_log ? "   L log" : "");
     }
     lv_label_set_text(hint_, hint.c_str());
     lv_obj_set_style_text_color(hint_, colors.primary, 0);

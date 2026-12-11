@@ -41,7 +41,7 @@ void QueueScreen::build_content(lv_obj_t* content) {
         lv_obj_set_size(row.box, LV_PCT(100), 22);
         lv_obj_align(row.box, LV_ALIGN_TOP_LEFT, 0, 18 + static_cast<int32_t>(i) * 22);
         row.title = make_label(row.box, regular, &lv_font_montserrat_12);
-        single_line(row.title, 190);
+        single_line(row.title, 150);
         lv_obj_align(row.title, LV_ALIGN_LEFT_MID, 6, 0);
         reactive::bind_theme(row.title, dm, reactive::ThemeRole::Text);
         row.meta = make_label(row.box, small, &lv_font_montserrat_10);
@@ -60,12 +60,13 @@ void QueueScreen::build_content(lv_obj_t* content) {
 
 void QueueScreen::render() {
     const auto& snap = view_model().snapshot();
-    const auto& jobs = snap.queue.jobs;
+    const auto& jobs = snap.jobs;
     const auto colors = view::palette(view_model().is_dark_mode());
     const size_t selected = std::min(view_model().job_index(), jobs.empty() ? 0 : jobs.size() - 1);
 
-    lv_label_set_text_fmt(header_, "%s  -  %u job%s", pb::printer_state_name(snap.queue.state),
-                          static_cast<unsigned>(jobs.size()), jobs.size() == 1 ? "" : "s");
+    lv_label_set_text_fmt(header_, "%u job%s on %u printer%s", static_cast<unsigned>(jobs.size()),
+                          jobs.size() == 1 ? "" : "s", static_cast<unsigned>(snap.printers.size()),
+                          snap.printers.size() == 1 ? "" : "s");
     set_hidden(empty_, !jobs.empty());
     lv_obj_set_style_text_color(empty_, colors.text_disabled, 0);
 
@@ -85,7 +86,12 @@ void QueueScreen::render() {
         const auto& job = jobs[index];
         style_row(row.box, index == selected, colors);
         lv_label_set_text(row.title, job.title.c_str());
-        lv_label_set_text_fmt(row.meta, "#%d %s %s", job.id, job.rank.c_str(), job.owner.c_str());
+        auto printer = job.queue;
+        std::replace(printer.begin(), printer.end(), '_', ' ');
+        if (printer.size() > 14) {
+            printer = printer.substr(0, 13) + "~";
+        }
+        lv_label_set_text_fmt(row.meta, "#%d %s %s", job.id, printer.c_str(), job.rank.c_str());
         lv_obj_set_style_text_color(row.meta, job.rank == "active" ? colors.warning : colors.text_disabled, 0);
     }
 }

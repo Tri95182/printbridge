@@ -65,7 +65,8 @@ bool program_exists(const std::string& name) {
 
 ProcessResult run_process(const std::vector<std::string>& argv,
                           const std::string& stdin_data,
-                          int timeout_ms) {
+                          int timeout_ms,
+                          size_t max_output) {
     ProcessResult result;
     if (argv.empty()) {
         result.output = "no command";
@@ -163,7 +164,7 @@ ProcessResult run_process(const std::vector<std::string>& argv,
         if (fds[0].revents & (POLLIN | POLLHUP | POLLERR)) {
             const ssize_t n = read(out_pipe[0], buffer, sizeof(buffer));
             if (n > 0) {
-                if (result.output.size() < 1024 * 1024) {
+                if (result.output.size() < max_output) {
                     result.output.append(buffer, static_cast<size_t>(n));
                 }
             }

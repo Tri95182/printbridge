@@ -1,4 +1,5 @@
 #!/bin/sh
 S=${PB_FAKE_STATE:-/tmp/pbfake}
 echo "$@" >> $S/apt_calls
-mkdir -p $S/ppd; touch $S/ppd/CNRCUPSL170ZK.ppd; exit 0
+printf 'Model:  name = CNRCUPSL170ZK.ppd\n        make-and-model = Canon L170/L150/L100 UFRII LT\nModel:  name = CNRCUPSFAXL170ZK.ppd\n        make-and-model = Canon L170/L150/L100 FAX\n' >> $S/models
+exit 0

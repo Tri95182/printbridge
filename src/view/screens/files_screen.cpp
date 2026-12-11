@@ -32,6 +32,7 @@ void FilesScreen::build_content(lv_obj_t* content) {
     lv_obj_set_style_pad_top(content, 3, 0);
 
     header_ = make_label(content, bold, &lv_font_montserrat_12);
+    single_line(header_, 250);
     lv_obj_align(header_, LV_ALIGN_TOP_LEFT, 4, 0);
     reactive::bind_theme(header_, dm, reactive::ThemeRole::Text);
     counter_ = make_label(content, regular, &lv_font_montserrat_12);
@@ -58,6 +59,7 @@ void FilesScreen::build_content(lv_obj_t* content) {
     lv_obj_align(empty_, LV_ALIGN_CENTER, 0, 6);
 
     reactive::observe_obj(content, view_model().files_subject(), changed_cb, this);
+    reactive::observe_obj(content, view_model().status_subject(), changed_cb, this);
     reactive::observe_obj(content, dm, changed_cb, this);
     render();
 }
@@ -67,7 +69,9 @@ void FilesScreen::render() {
     const auto& files = model.files();
     const auto colors = view::palette(view_model().is_dark_mode());
 
-    lv_label_set_text_fmt(header_, "Copies: %d", model.copies());
+    const auto* printer = view_model().snapshot().find(view_model().current_printer());
+    const auto target = printer ? printer->display_name() : std::string("no printer");
+    lv_label_set_text_fmt(header_, "%dx  ->  %s", model.copies(), target.c_str());
     lv_label_set_text_fmt(counter_, "%u / %u", files.empty() ? 0U : static_cast<unsigned>(model.file_index() + 1),
                           static_cast<unsigned>(files.size()));
     lv_obj_set_style_text_color(counter_, colors.text_disabled, 0);

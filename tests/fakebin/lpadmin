@@ -1,3 +1,16 @@
 #!/bin/sh
 S=${PB_FAKE_STATE:-/tmp/pbfake}
-touch $S/queue; echo "$@" >> $S/lpadmin_calls; exit 0
+echo "$@" >> $S/lpadmin_calls
+q=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p) q=$2; mkdir -p $S/queues/$q; shift 2;;
+    -v) echo "$2" > $S/queues/$q/uri; shift 2;;
+    -m|-P) echo "$2" > $S/queues/$q/model; shift 2;;
+    -d) echo "$2" > $S/default; shift 2;;
+    -o) [ "$2" = "printer-is-shared=true" ] && touch $S/queues/$q/shared; shift 2;;
+    -D|-L) shift 2;;
+    *) shift;;
+  esac
+done
+exit 0

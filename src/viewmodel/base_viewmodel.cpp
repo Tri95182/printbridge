@@ -102,8 +102,8 @@ void BaseViewModel::sync_from_controller() {
     }
     const auto previous_event = snapshot_.last_event.seq;
     snapshot_ = std::move(snap);
-    if (!snapshot_.queue.jobs.empty() && model_.job_index() >= snapshot_.queue.jobs.size()) {
-        model_.set_job_index(snapshot_.queue.jobs.size() - 1);
+    if (!snapshot_.jobs.empty() && model_.job_index() >= snapshot_.jobs.size()) {
+        model_.set_job_index(snapshot_.jobs.size() - 1);
     }
     bump(status_subject_);
     if (snapshot_.last_event.seq != previous_event && snapshot_.last_event.seq > 0) {
@@ -136,8 +136,8 @@ std::string BaseViewModel::ipp_url() const {
     if (snapshot_.ip.empty()) {
         return {};
     }
-    const auto queue = controller_ ? controller_->config().queue : std::string("Canon_L100");
-    return "http://" + snapshot_.ip + ":631/printers/" + queue;
+    const auto queue = snapshot_.target_queue();
+    return queue.empty() ? std::string() : "http://" + snapshot_.ip + ":631/printers/" + queue;
 }
 
 bool BaseViewModel::is_dark_mode() const {
@@ -229,6 +229,7 @@ void BaseViewModel::print_selected_file() {
         return;
     }
     pb::PrintOptions options;
+    options.queue = current_printer();
     options.copies = model_.copies();
     options.title = file->name;
     controller_->post_event("Sending " + file->name + "...", false);
@@ -260,11 +261,13 @@ void BaseViewModel::print_note() {
         return;
     }
     controller_->post_event("Sending note...", false);
-    controller_->print_text_async(model_.note(), pb::PrintOptions{});
+    pb::PrintOptions options;
+    options.queue = current_printer();
+    controller_->print_text_async(model_.note(), options);
 }
 
 void BaseViewModel::move_job_selection(int delta) {
-    const auto count = snapshot_.queue.jobs.size();
+    const auto count = snapshot_.jobs.size();
     if (count == 0) {
         model_.set_job_index(0);
     }
@@ -276,11 +279,11 @@ void BaseViewModel::move_job_selection(int delta) {
 }
 
 void BaseViewModel::cancel_selected_job() {
-    if (!controller_ || snapshot_.queue.jobs.empty()) {
+    if (!controller_ || snapshot_.jobs.empty()) {
         return;
     }
-    const auto index = std::min(model_.job_index(), snapshot_.queue.jobs.size() - 1);
-    controller_->cancel_async(snapshot_.queue.jobs[index].id);
+    const auto index = std::min(model_.job_index(), snapshot_.jobs.size() - 1);
+    controller_->cancel_async(snapshot_.jobs[index].id);
 }
 
 void BaseViewModel::begin_password() {
@@ -317,9 +320,42 @@ void BaseViewModel::submit_password() {
 
 void BaseViewModel::print_test_page() {
     if (controller_) {
+        const auto queue = current_printer();
+        if (queue.empty()) {
+            controller_->post_event("No printer set up yet", true);
+            return;
+        }
         controller_->post_event("Sending test page...", false);
-        controller_->print_test_page_async();
+        controller_->print_test_page_async(queue);
     }
+}
+
+std::string BaseViewModel::current_printer() const {
+    return snapshot_.target_queue();
+}
+
+void BaseViewModel::cycle_printer(int delta) {
+    const auto& printers = snapshot_.printers;
+    if (!controller_ || printers.size() < 2) {
+        return;
+    }
+    const auto current = current_printer();
+    int index = 0;
+    for (size_t i = 0; i < printers.size(); ++i) {
+        if (printers[i].queue == current) {
+            index = static_cast<int>(i);
+        }
+    }
+    const int count = static_cast<int>(printers.size());
+    const auto& next = printers[static_cast<size_t>(((index + delta) % count + count) % count)];
+    // Show the change right away; CUPS confirms on the next poll.
+    snapshot_.default_queue = next.queue;
+    for (auto& p : snapshot_.printers) {
+        p.is_default = p.queue == next.queue;
+    }
+    bump(status_subject_);
+    controller_->set_default_async(next.queue);
+    controller_->post_event("Printing to " + next.display_name(), false);
 }
 
 void BaseViewModel::refresh_status() {

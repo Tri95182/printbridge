@@ -1,44 +1,54 @@
 # PrintBridge for CardputerZero
 
-Turn an old USB printer into a Wi‑Fi printer, and print straight from the Cardputer.
+Turn old USB printers into Wi‑Fi printers, and print straight from the Cardputer.
 
-Built for the **Canon FAXPHONE L100** (label model **F162002**, sold as **i‑SENSYS FAX‑L170** in Europe). The app is generic CUPS underneath, so other Canon UFR II / UFRII LT printers should work by changing the model list in `src/platform/print_controller.h`.
+Plug one or more USB printers into the CardputerZero, run Setup once, and every phone and computer on your network can print to them over AirPrint / IPP, even when the app is closed. While the app is open you can also print files and typed notes from the Cardputer, and upload PDFs or photos from any browser.
 
 ```
  phone / PC ──AirPrint / IPP (port 631)──┐
-                                          ├─► CUPS on CardputerZero ──USB──► Canon L100
- browser ──PrintBridge web page (8631)───┤        (Canon UFR II LT driver)
+                                          ├─► CUPS on CardputerZero ──USB──► printer 1
+ browser ──PrintBridge web page (8631)───┤                         └──USB──► printer 2
  Cardputer keyboard (Files / Note) ──────┘
 ```
 
+## Supported printers
+
+PrintBridge does not hard-code printer models. Setup reads each USB printer's IEEE 1284 ID and picks the best driver from everything installed, the way desktop "Add printer" dialogs do:
+
+- **Free drivers, installed with the app** (recommended packages `printer-driver-all`, `foomatic-db-compressed-ppds`, `openprinting-ppds`): Brother lasers (brlaser), HP (hpcups, foo2zjs), Epson inkjets (escpr), Samsung / Xerox (splix), Gutenprint (many Canon and Epson inkjets), OKI, Fuji Xerox, Kodak, Dymo and Brother P‑touch label printers, plus thousands of PCL / PostScript models from the OpenPrinting database.
+- **Generic PostScript / PCL** for printers whose ID says they speak those languages.
+- **Maker-only drivers** (for example Canon's UFR II lasers): download the maker's **Linux ARM64** package (`.deb` or `.tar.gz`) and upload it on the web page. Setup installs it. Drivers built only for PCs (x86) cannot run on the Cardputer.
+
+If the automatic pick is wrong, choose a different driver for that printer on the web page (**Set up printers → Choose driver**), then run Setup again.
+
+Tested on hardware: **Canon FAXPHONE L100** (Canon UFR II LT driver, uploaded) and **Brother HL‑2240** (brlaser).
+
 ## What you can do
 
-- **Print from any phone or computer** on your network with no app: iPhone/iPad (AirPrint), Android (Default Print Service / Mopria), Mac, Windows and Linux. This goes straight to CUPS, so it **keeps working when the PrintBridge app is closed**.
-- **Print from a browser** at `http://<cardputer-ip>:8631`: upload a PDF, photo or text file, pick copies and pages, or paste a note. It's protected by a 6‑digit PIN shown on the Cardputer.
-- **Print from the Cardputer itself**: pick a file in `~/Print`, `~/Documents`, `~/Downloads` or `~/Pictures`, or type a note on the keyboard and press TAB.
-- **Watch and manage the queue** (yours, the web page's and your phone's jobs) and cancel jobs.
+- **Print from any phone or computer** with no app: iPhone/iPad (AirPrint), Android (Default Print Service / Mopria), Mac, Windows and Linux.
+- **Print from a browser** at `http://<cardputer-ip>:8631`: pick a printer, upload a PDF, photo or text file, choose copies and pages, or paste a note. Protected by a 6‑digit PIN shown on the Cardputer.
+- **Print from the Cardputer**: pick a file in `~/Print`, `~/Documents`, `~/Downloads` or `~/Pictures`, or type a note and press TAB. **F/X** on the Home screen picks which printer.
+- **Manage the queue** for all printers (yours, the web page's and your phone's jobs) and cancel jobs.
 
 ## Hardware hookup
 
-1. Plug the printer's USB‑B cable into the CardputerZero's **left USB‑A port**.
-2. Set the **USB‑SW side switch to host mode** (the printer is a USB device; device/gadget mode turns the left ports off).
-3. Power the printer on. The Cardputer doesn't power it.
+1. Plug printers into the CardputerZero's **left USB‑A** and **left USB‑C** ports (USB‑C to USB‑B cable, or an adapter). For more printers use a **powered** USB hub, because the two ports share a 1 A limit.
+2. Set the **USB‑SW side switch to host mode**.
+3. Power the printers on. The Cardputer does not power them.
 4. Put the Cardputer on Wi‑Fi (or Ethernet) on the same network as your phone/PC.
 
 ## One-time setup
 
-1. **Install PrintBridge** (store, or `sudo apt install ./dist/PrintBridge_*_arm64.deb`). This pulls in `cups`, `cups-filters` and `avahi-daemon`.
-2. **Get the Canon driver** (Canon doesn't allow redistributing it):
-   - Go to Canon's support page for *FAXPHONE L100* (US) or *i‑SENSYS FAX‑L170* (EU) → Drivers → Linux.
-   - Download **"UFR II/UFRII LT Printer Driver for Linux"** (V6.40 at the time of writing). The file is `linux-UFRII-drv-v640-…tar.gz`, about 50 MB. Canon lists "Linux ARM" for this package; the app installs the ARM64 `.deb` from inside it.
-3. **Open PrintBridge** on the Cardputer. The home screen shows `http://<ip>:8631` and a PIN.
-4. On your phone or PC, open that address, enter the PIN, and under **Finish setup** upload the driver `.tar.gz` (or just the `cnrdrvcups-ufr2-*_arm64.deb` from it).
-5. On the Cardputer press **8** (Setup), then **Enter**, type the **device password**, and press **Enter** again. Setup will:
-   - install the Canon driver (`apt-get install`),
-   - find the printer on USB (`lpinfo -v`),
-   - create the CUPS queue `Canon_L100` with the L100/L170 PPD and make it the default,
-   - turn on sharing (`cupsctl --share-printers`) so Avahi advertises it on the LAN.
-6. Press **T** to print a test page.
+1. **Install PrintBridge** (store, or `sudo apt install ./dist/PrintBridge_*_arm64.deb`). This pulls in CUPS, Avahi and the free driver collection.
+2. **Open PrintBridge.** The Home screen lists any new printers and shows `http://<ip>:8631` with a PIN.
+3. *(Only for maker-only drivers.)* On your phone or PC, open that address, enter the PIN, and under **Set up printers → Printer needs the maker's driver?** upload the package. For a Canon UFR II laser, that's Canon's **"UFR II/UFRII LT Printer Driver for Linux"** `.tar.gz` from canon.com.
+4. On the Cardputer press **8** (Setup), then **Enter**, type the **device password**, and press **Enter** again. For each printer Setup will:
+   - install an uploaded driver package, if there is one,
+   - find the printer on USB (`lpinfo -v`), skipping fax interfaces of fax/printer combos,
+   - pick a driver and create a CUPS queue named after the printer (e.g. `Brother_HL-2240_series`),
+   - share every printer on the network (`cupsctl --share-printers`) so Avahi advertises it.
+   Printers that already have a queue are left alone, apart from moving a queue off a fax interface or applying a driver you chose on the web page.
+5. Press **T** to print a test page on the selected printer.
 
 The password is used only for those commands (`sudo -S -k`), never stored or logged, and wiped from memory afterwards. The app itself runs as your normal user.
 
@@ -46,22 +56,22 @@ The password is used only for those commands (`sudo -S -k`), never stored or log
 
 | Device | How |
 |---|---|
-| iPhone / iPad | Share → Print. The printer appears as *Canon FAXPHONE L100 via CardputerZero* (AirPrint). |
-| Android | Share → Print → choose the printer (Default Print Service). If it doesn't appear, install *Mopria Print Service*. |
+| iPhone / iPad | Share → Print. Printers appear by name (AirPrint). |
+| Android | Share → Print → choose the printer (Default Print Service). If none appear, install *Mopria Print Service*. |
 | Mac | System Settings → Printers → Add → pick it from the list (Bonjour). |
-| Windows 10/11 | Settings → Printers → Add device. If it doesn't show up: *Add manually* → *Select a shared printer by name* → `http://<ip>:631/printers/Canon_L100`, then choose the driver *Microsoft MS Publisher Imagesetter*. |
-| Linux | It's usually auto-detected (IPP Everywhere / cups-browsed); otherwise add `ipp://<ip>:631/printers/Canon_L100`. |
+| Windows 10/11 | Settings → Printers → Add device. If it doesn't show up: *Add manually* → *Select a shared printer by name* → `http://<ip>:631/printers/<queue>` (the web page lists the exact addresses), then choose *Microsoft MS Publisher Imagesetter*. |
+| Linux | Usually auto-detected (IPP Everywhere / cups-browsed); otherwise add `ipp://<ip>:631/printers/<queue>`. |
 | Any browser | `http://<ip>:8631` (only while the app is open). |
 
 ## Keys
 
 | Page | Keys |
 |---|---|
-| Home | **4** hold = exit · **5** Files · **6** Note · **7** Queue · **8** Setup · **T** test page · **D** dark mode · **R** refresh |
+| Home | **F/X** choose printer · **4** hold = exit · **5** Files · **6** Note · **7** Queue · **8** Setup · **T** test page · **D** dark mode · **R** refresh |
 | Files | **F/X** (↑/↓) pick · **Z/C** (←/→) copies · **Enter** print · **R** rescan · **ESC** back |
 | Note | type · **Enter** new line · **TAB** print · **fn+Backspace** clear · **ESC** back (the note is kept) |
 | Queue | **F/X** pick · **Backspace** cancel job · **R** refresh · **ESC** back |
-| Setup | **Enter** run setup · **T** test page · **L** show log · **ESC** back |
+| Setup | **Enter** set up all printers · **T** test page · **L** show log · **ESC** back |
 
 `fn+H` shows help on every page; `fn+J` takes a screenshot (saved in `~/Pictures/Screenshots`, which shows up in Files).
 
@@ -73,14 +83,10 @@ The password is used only for those commands (`sudo -S -k`), never stored or log
 - Commands run without a shell (`fork`/`execvp` with argv), so file names and page ranges can't inject commands.
 - CUPS sharing (port 631) follows CUPS's own `@LOCAL` rule, so it's LAN only. To stop sharing: `sudo cupsctl --no-share-printers`.
 
+
 ## Building
 
-This is the CardputerZero Template (C++17, LVGL 9.5, MVVM) with the PrintBridge code added. Build exactly as the template does:
-
-```sh
-cmake --workflow --preset cp0-cross-package   # -> dist/PrintBridge_0.1.0_rev1_arm64.deb
-REMOTE_USER=pi REMOTE_HOST=<ip> ./deploy.sh  # copy to a device
-```
+This is the CardputerZero Template (C++17, LVGL 9.5, MVVM) with the PrintBridge code added. Cross-build as the template does (`cmake --workflow --preset cp0-cross-package`), or build on the device:
 
 ### Building and updating on the device
 
@@ -98,17 +104,18 @@ Installing or removing the package closes a running PrintBridge first (`preinst`
 
 Desktop simulator presets (`linux-x86-64`, `darwin-*`) still work. The services run there too, using your desktop's CUPS if it's installed. Windows isn't supported, because the services use POSIX `fork`/`exec`.
 
+
 ### Layout
 
 | Path | What |
 |---|---|
 | `src/platform/process.*` | Runs CLI tools with argv, stdin, timeout (no shell) |
-| `src/platform/cups_client.*` | `lp`, `lpq`, `lpstat`, `lpoptions`, `cancel` wrappers and output parsers, USB and PPD detection |
-| `src/platform/print_controller.*` | Poll thread + worker thread, setup flow, events. Owns the web server |
-| `src/platform/web_server.*`, `web_ui.*` | LAN HTTP server, PIN auth, upload streaming, the embedded web page |
-| `src/viewmodel/base_viewmodel.*` | Bridges controller snapshots into LVGL subjects; page actions |
+| `src/platform/cups_client.*` | CUPS CLI wrappers and parsers, USB printer detection (sysfs, IEEE 1284 IDs), driver ranking, queue naming |
+| `src/platform/print_controller.*` | Poll + worker threads, multi-printer setup, saved driver choices, events. Owns the web server |
+| `src/platform/web_server.*`, `web_ui.*` | LAN HTTP server, PIN auth, uploads, printer and driver APIs, the embedded web page |
+| `src/viewmodel/base_viewmodel.*` | Bridges controller snapshots into LVGL subjects; page actions; current printer |
 | `src/view/screens/*_screen.*` | Home, Files, Note, Queue, Setup |
-| `src/platform/linux_input.*` | Full keyboard map (letters, shift, Enter, Backspace, arrows) + per-screen key listener |
+| `src/platform/linux_input.*` | Full keyboard map + per-screen key listener |
 
 ### Tests
 
@@ -116,22 +123,23 @@ Desktop simulator presets (`linux-x86-64`, `darwin-*`) still work. The services 
 tests/run_tests.sh
 ```
 
-This builds the services on any Linux host and runs them against fake `lp`/`lpstat`/`sudo`/`lpadmin`/`apt-get` scripts in `tests/fakebin`. It covers the output parsers, setup (wrong and right password, driver install from Canon's tarball, queue creation, sharing), web login/CSRF/lockout, upload → `lp` argument mapping, notes, and cancel. `tests/render_harness.cpp` renders the real screens headlessly. The store screenshots come from it.
+Builds the services on any Linux host and runs them against fake `lp`/`lpstat`/`lpinfo`/`lpadmin`/`sudo`/`apt-get` scripts in `tests/fakebin` and a fake USB sysfs tree with a Canon fax/printer combo and a Brother. Covers the parsers and IEEE 1284 handling, driver ranking (including "L100 must not match L1000" and never picking a fax driver), setup (wrong/right password, driver install from a Canon tarball, moving an old queue off the fax interface, adding a second printer, re-running safely, applying a driver chosen on the web), printing to a chosen printer or the default, cancel, web login/CSRF/lockout and the HTTPS-first fallback. `tests/render_harness.cpp` renders the real screens headlessly; the store screenshots come from it.
 
 ## Troubleshooting
 
-- **"Printer not on USB"**: check the USB‑SW switch is in host mode, the cable is in the left USB‑A port, and the printer is on. `lsusb` should list `04a9:…` (Canon).
-- **Setup says no ARM64 .deb in the archive**: Canon's tarball layout may have changed. Extract it on a PC and upload the `cnrdrvcups-ufr2-*_arm64.deb` directly.
-- **Jobs stay in the queue / "Waiting for printer"**: power-cycle the printer, then on the Cardputer run `lpstat -t` and check `/var/log/cups/error_log`.
-- **iPhone doesn't see it**: check `systemctl status avahi-daemon` and that the phone is on the same Wi‑Fi (some guest networks block mDNS). As a fallback, use the web page.
-- **Remove everything**: `sudo lpadmin -x Canon_L100 && sudo cupsctl --no-share-printers && sudo apt remove printbridge`.
+- **A printer is "not set up" / "no driver"**: open the web page → **Set up printers → Choose driver** to see what's installed for it. If the list is empty, install the right free driver package (the hint says which) or upload the maker's ARM64 Linux driver, then run Setup.
+- **"CUPS cannot see it"**: check the USB‑SW switch is in host mode, the cable, and power. `lsusb` should list the printer.
+- **Wrong output (garbage pages, nothing prints)**: pick another driver on the web page and re-run Setup. For fax/printer combos, make sure the queue isn't on the fax side: `lpstat -v` should not show `FAX` in the address.
+- **Jobs stay in the queue / "Waiting for printer"**: power-cycle the printer, then check `lpstat -t` and `/var/log/cups/error_log`.
+- **iPhone doesn't see a printer**: check `systemctl status avahi-daemon` and that the phone is on the same Wi‑Fi (guest networks often block mDNS). As a fallback, use the web page.
+- **Remove a printer**: `sudo lpadmin -x <queue>`. **Stop sharing**: `sudo cupsctl --no-share-printers`.
 
 ## Before publishing to the store
 
-Fill in `store.author`, `store.source_repo` and a unique 4‑character `store.share_code` in `app-builder.json`, and `APP_MAINTAINER` in `cmake/cm0-package.cmake`. Test on a real device and record the demo video the store requires.
+Fill in `store.author.display_name` and a unique 4‑character `store.share_code` in `app-builder.json`, and `APP_MAINTAINER` in `cmake/cm0-package.cmake`. Test on a real device and record the demo video the store requires.
 
-Store notes: `network`, `additional_hardware` and `background_service` are declared `true`. CUPS keeps sharing the printer after the app exits, and the app asks for the device password once during setup (the same pattern as the USB Keyboard app's sudo prompt).
+Store notes: `network`, `additional_hardware` and `background_service` are declared `true`. CUPS keeps sharing printers after the app exits, and the app asks for the device password during setup (the same pattern as the USB Keyboard app's sudo prompt). Installing or removing the package closes a running PrintBridge first.
 
 ## License
 
-MIT. The template is MIT (M5Stack). The Canon driver is Canon's and is downloaded by the user, not shipped here.
+MIT. The template is MIT (M5Stack). Maker-only drivers are downloaded by the user and are not shipped here.

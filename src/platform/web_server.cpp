@@ -174,6 +174,7 @@ PrintOptions options_from_query(const HttpRequest& request) {
     options.copies = std::clamp(query_int(request, "copies", 1), 1, 99);
     options.fit_to_page = query_str(request, "fit") != "0";
     options.page_ranges = query_str(request, "pages");
+    options.queue = query_str(request, "printer");
     return options;
 }
 
@@ -525,6 +526,15 @@ void WebServer::route(int fd, HttpRequest& request, std::string& leftover) {
     else if (request.method == "POST" && request.path == "/api/driver") {
         handle_driver(fd, request, leftover);
     }
+    else if (request.method == "POST" && request.path == "/api/default") {
+        handle_default(fd, request);
+    }
+    else if (request.method == "GET" && request.path == "/api/drivers") {
+        handle_driver_list(fd, request);
+    }
+    else if (request.method == "POST" && request.path == "/api/driver-choice") {
+        handle_driver_choice(fd, request);
+    }
     else if (request.method == "POST" && request.path == "/api/logout") {
         const auto token = cookie_value(request, "pb_session");
         {
@@ -654,36 +664,79 @@ void WebServer::handle_login(int fd, HttpRequest& request, std::string& leftover
 
 void WebServer::handle_status(int fd) {
     const auto snap = controller_.snapshot();
-    const auto& q = snap.queue;
     const auto& s = snap.setup;
+    const auto b = [](bool v) { return v ? "true" : "false"; };
     std::ostringstream json;
     json << "{\"ok\":true"
-         << ",\"queue\":\"" << json_escape(controller_.config().queue) << "\""
-         << ",\"state\":\"" << json_escape(printer_state_name(q.state)) << "\""
-         << ",\"reason\":\"" << json_escape(q.reason) << "\""
-         << ",\"accepting\":" << (q.accepting ? "true" : "false")
-         << ",\"shared\":" << (q.shared ? "true" : "false")
          << ",\"ip\":\"" << json_escape(snap.ip) << "\""
-         << ",\"setup\":{\"cups\":" << (s.cups_installed ? "true" : "false")
-         << ",\"usb\":" << (s.usb.found ? "true" : "false")
-         << ",\"usb_name\":\"" << json_escape(s.usb.product) << "\""
-         << ",\"driver\":" << (!s.ppd.empty() ? "true" : "false")
+         << ",\"default\":\"" << json_escape(snap.target_queue()) << "\""
+         << ",\"printers\":[";
+    for (size_t i = 0; i < snap.printers.size(); ++i) {
+        const auto& p = snap.printers[i];
+        json << (i ? "," : "") << "{\"queue\":\"" << json_escape(p.queue) << "\""
+             << ",\"name\":\"" << json_escape(p.display_name()) << "\""
+             << ",\"state\":\"" << json_escape(printer_state_name(p.status.state)) << "\""
+             << ",\"reason\":\"" << json_escape(p.status.reason) << "\""
+             << ",\"shared\":" << b(p.status.shared) << ",\"connected\":" << b(p.connected)
+             << ",\"usb\":" << b(p.usb) << ",\"default\":" << b(p.is_default)
+             << ",\"jobs\":" << p.status.jobs.size() << "}";
+    }
+    json << "],\"setup\":{\"cups\":" << b(s.cups_installed) << ",\"shared\":" << b(s.all_shared)
+         << ",\"running\":" << b(snap.setup_running) << ",\"complete\":" << b(s.complete())
+         << ",\"pending\":" << s.pending()
          << ",\"driver_upload\":\"" << json_escape(fs::path(s.driver_upload).filename().string()) << "\""
-         << ",\"queue\":" << (s.queue_exists ? "true" : "false")
-         << ",\"shared\":" << (s.shared ? "true" : "false")
-         << ",\"running\":" << (snap.setup_running ? "true" : "false")
-         << ",\"complete\":" << (s.complete() ? "true" : "false") << "}"
-         << ",\"event\":{\"seq\":" << snap.last_event.seq << ",\"error\":"
-         << (snap.last_event.error ? "true" : "false") << ",\"text\":\"" << json_escape(snap.last_event.text)
-         << "\"},\"jobs\":[";
-    for (size_t i = 0; i < q.jobs.size(); ++i) {
-        const auto& j = q.jobs[i];
-        json << (i ? "," : "") << "{\"id\":" << j.id << ",\"rank\":\"" << json_escape(j.rank)
-             << "\",\"owner\":\"" << json_escape(j.owner) << "\",\"title\":\"" << json_escape(j.title)
-             << "\",\"size\":" << j.size_bytes << "}";
+         << ",\"detected\":[";
+    for (size_t i = 0; i < s.detected.size(); ++i) {
+        const auto& d = s.detected[i];
+        json << (i ? "," : "") << "{\"key\":\"" << json_escape(d.usb.key) << "\""
+             << ",\"name\":\"" << json_escape(d.usb.display_name()) << "\""
+             << ",\"queue\":\"" << json_escape(d.queue) << "\""
+             << ",\"driver\":\"" << json_escape(d.chosen_label) << "\""
+             << ",\"pending\":" << b(d.queue.empty() || d.choice_pending)
+             << ",\"hint\":\"" << json_escape(driver_hint_for_vendor(d.usb.vendor_id)) << "\"}";
+    }
+    json << "]},\"event\":{\"seq\":" << snap.last_event.seq << ",\"error\":" << b(snap.last_event.error)
+         << ",\"text\":\"" << json_escape(snap.last_event.text) << "\"},\"jobs\":[";
+    for (size_t i = 0; i < snap.jobs.size(); ++i) {
+        const auto& j = snap.jobs[i];
+        json << (i ? "," : "") << "{\"id\":" << j.id << ",\"queue\":\"" << json_escape(j.queue)
+             << "\",\"rank\":\"" << json_escape(j.rank) << "\",\"owner\":\"" << json_escape(j.owner)
+             << "\",\"title\":\"" << json_escape(j.title) << "\",\"size\":" << j.size_bytes << "}";
     }
     json << "]}";
     send_json(fd, 200, json.str());
+}
+
+void WebServer::handle_default(int fd, HttpRequest& request) {
+    const auto outcome = controller_.set_default_now(query_str(request, "printer"));
+    if (outcome.ok) {
+        send_json(fd, 200, "{\"ok\":true}");
+    }
+    else {
+        send_error(fd, 400, outcome.message);
+    }
+}
+
+void WebServer::handle_driver_list(int fd, HttpRequest& request) {
+    const auto candidates = controller_.driver_candidates(query_str(request, "key"));
+    std::ostringstream json;
+    json << "{\"ok\":true,\"drivers\":[";
+    for (size_t i = 0; i < candidates.size(); ++i) {
+        json << (i ? "," : "") << "{\"name\":\"" << json_escape(candidates[i].name) << "\",\"label\":\""
+             << json_escape(candidates[i].label) << "\",\"score\":" << candidates[i].score << "}";
+    }
+    json << "]}";
+    send_json(fd, 200, json.str());
+}
+
+void WebServer::handle_driver_choice(int fd, HttpRequest& request) {
+    const auto outcome = controller_.choose_driver(query_str(request, "key"), query_str(request, "model"));
+    if (outcome.ok) {
+        send_json(fd, 200, "{\"ok\":true,\"message\":\"" + json_escape(outcome.message) + "\"}");
+    }
+    else {
+        send_error(fd, 400, outcome.message);
+    }
 }
 
 void WebServer::handle_print(int fd, HttpRequest& request, std::string& leftover) {
@@ -698,6 +751,10 @@ void WebServer::handle_print(int fd, HttpRequest& request, std::string& leftover
         return;
     }
     options.title = name;
+    if (!options.queue.empty() && !controller_.snapshot().find(options.queue)) {
+        send_error(fd, 400, "Unknown printer");
+        return;
+    }
     const auto ext = fs::path(name).extension().string();
     const auto path = (fs::path(controller_.spool_dir()) /
                        ("web-" + std::to_string(::getpid()) + "-" + std::to_string(std::random_device{}()) + lower(ext)))
@@ -755,11 +812,7 @@ void WebServer::handle_driver(int fd, HttpRequest& request, std::string& leftove
     const bool is_tgz = (lname.size() > 7 && lname.compare(lname.size() - 7, 7, ".tar.gz") == 0) ||
                         (lname.size() > 4 && lname.compare(lname.size() - 4, 4, ".tgz") == 0);
     if (!is_deb && !is_tgz) {
-        send_error(fd, 415, "Upload Canon's linux-UFRII-drv-*.tar.gz or the arm64 .deb");
-        return;
-    }
-    if (lname.find("ufr") == std::string::npos && lname.find("cnrdrvcups") == std::string::npos) {
-        send_error(fd, 415, "That does not look like the Canon UFR II driver");
+        send_error(fd, 415, "Upload a Linux driver package: .deb or .tar.gz (ARM64)");
         return;
     }
     // Only one pending driver package at a time.

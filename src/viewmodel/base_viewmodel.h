@@ -79,6 +79,11 @@ public:
     void print_test_page();
     void refresh_status();
 
+    // Printer that Files / Note / test page print to (the CUPS default, else the first).
+    std::string current_printer() const;
+    // Picks the next / previous printer and makes it the default.
+    void cycle_printer(int delta);
+
     void request_quit();
 
 private:

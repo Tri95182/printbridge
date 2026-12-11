@@ -141,8 +141,8 @@ int main() {
     pump(1500);
     const std::string p = dark ? "dark_" : "";
 
-    // 1. Fresh install: driver uploaded, nothing configured.
-    save(p + "01_home_setup_needed");
+    // 1. Fresh install: a Canon and a Brother plugged in, nothing set up yet.
+    save(p + "01_home_new_printers");
     press('8');
     pump(600);
     save(p + "02_setup_checklist");
@@ -150,13 +150,18 @@ int main() {
     type("secret");
     save(p + "03_setup_password");
     press(LV_KEY_ENTER);
-    pump(2500);
+    pump(3000);
     save(p + "04_setup_done_log");
     press('l');
     save(p + "05_setup_complete");
     press(LV_KEY_ESC);
     pump(1500);
-    save(p + "06_home_ready");
+    save(p + "06_home_two_printers");
+    press('x');
+    pump(1200);
+    save(p + "06b_home_switched");
+    press('f');
+    pump(1200);
 
     // Files
     press('5');
@@ -166,7 +171,6 @@ int main() {
     save(p + "07_files");
     press(LV_KEY_ENTER);
     pump(1500);
-    save(p + "08_files_printed_toastless");
     press(LV_KEY_ESC);
 
     // Note
@@ -182,8 +186,9 @@ int main() {
     pump(1500);
     press(LV_KEY_ESC);
 
-    // Queue (phone jobs added by fake lp + an external job)
-    run_cmd("echo '1st     anonymous 77      IMG_2041.jpg                    845211 bytes' >> " + state + "/jobs");
+    // Queue: add a job from a phone on the Brother.
+    run_cmd("echo '1st     anonymous 77      IMG_2041.jpg                    845211 bytes' >> " + state +
+            "/queues/Brother_HL-2240_series/jobs");
     vm.refresh_status();
     pump(1200);
     press('7');

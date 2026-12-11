@@ -12,7 +12,7 @@ set(APP_DEBIAN_ARCHITECTURE "arm64" CACHE STRING "Debian package architecture")
 # Deliberately a placeholder: the store rejects packages whose Maintainer is
 # still a template/M5Stack identity, so set your own name and email here.
 set(APP_MAINTAINER "TODO Your Name <todo@example.invalid>" CACHE STRING "Debian package maintainer")
-set(APP_PACKAGE_DESCRIPTION "Share a USB printer (Canon UFR II LT) over Wi-Fi and print from the CardputerZero" CACHE STRING "Debian package summary")
+set(APP_PACKAGE_DESCRIPTION "Turn USB printers into Wi-Fi printers (AirPrint/IPP) and print from the CardputerZero" CACHE STRING "Debian package summary")
 set(APP_INSTALL_SYSTEMD_SERVICE OFF CACHE BOOL "Install a systemd service file for embedded deployments")
 
 set(APP_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/package")
@@ -95,9 +95,14 @@ set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${APP_MAINTAINER}")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 # cups/cups-client/cups-filters: printing + sharing; avahi-daemon: AirPrint/IPP discovery;
-# sudo: one-time setup (driver install, lpadmin, cupsctl). The Canon driver itself is
-# installed by the user from Canon's package (not redistributable).
+# sudo: one-time setup (driver install, lpadmin, cupsctl). Vendor-only drivers (e.g. Canon
+# UFR II) are uploaded by the user from the maker's site (not redistributable).
 set(APP_DEBIAN_DEPENDS "libc6, libstdc++6, libgcc-s1, libfreetype6, libpng16-16, libjpeg62-turbo, zlib1g, cups, cups-client, cups-filters, avahi-daemon, sudo, tar")
+# Recommended (installed by default, skippable with --no-install-recommends): Debian's
+# free printer drivers (Brother brlaser, HP hpcups/foo2zjs, Epson escpr, Samsung splix,
+# Gutenprint, OKI, Dymo, P-touch, ...) and the OpenPrinting/Foomatic driver database.
+# Together these cover thousands of USB printer models without vendor downloads.
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "printer-driver-all, foomatic-db-compressed-ppds, openprinting-ppds")
 if(FMT_INCLUDE_DIR AND FMT_LIBRARY)
     string(APPEND APP_DEBIAN_DEPENDS ", libfmt10")
 endif()

@@ -2,5 +2,5 @@
 S=${PB_FAKE_STATE:-/tmp/pbfake}
 echo "$2 is ready and printing"
 echo "Rank    Owner   Job     File(s)                         Total Size"
-[ -f $S/jobs ] && cat $S/jobs
+[ -f $S/queues/$2/jobs ] && cat $S/queues/$2/jobs
 exit 0
